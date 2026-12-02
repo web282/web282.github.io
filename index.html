@@ -1,1 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, Yura! 🎉</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #fff5f7 0%, #fce7f3 40%, #fef3c7 100%);
+            min-height: 100vh;
+        }
+
+        h1, h2, .font-serif-display {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .floating-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(60px);
+            z-index: 0;
+            pointer-events: none;
+            animation: floatOrb 12s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, -40px) scale(1.15); }
+        }
+
+        @keyframes giftWobble {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            15% { transform: rotate(-6deg) scale(1.04); }
+            30% { transform: rotate(6deg) scale(1.04); }
+            45% { transform: rotate(-4deg) scale(1.02); }
+            60% { transform: rotate(4deg) scale(1.02); }
+            75% { transform: rotate(-2deg) scale(1.01); }
+        }
+
+        .gift-wobble {
+            animation: giftWobble 2.2s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        .gift-wobble:hover {
+            animation: none;
+            transform: scale(1.08) translateY(-4px);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .reveal-hidden {
+            opacity: 0;
+            transform: translateY(28px) scale(0.96);
+            pointer-events: none;
+            max-height: 0;
+            overflow: hidden;
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+                        max-height 0.9s ease;
+        }
+
+        .reveal-visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            max-height: 2200px;
+        }
+
+        @keyframes eqBounce {
+            0%, 100% { height: 4px; }
+            50% { height: 16px; }
+        }
+
+        .eq-bar {
+            width: 3px;
+            border-radius: 999px;
+            transition: height 0.2s ease;
+        }
+
+        .playing .eq-bar:nth-child(1) { animation: eqBounce 0.6s ease-in-out infinite 0.0s; }
+        .playing .eq-bar:nth-child(2) { animation: eqBounce 0.6s ease-in-out infinite 0.2s; }
+        .playing .eq-bar:nth-child(3) { animation: eqBounce 0.6s ease-in-out infinite 0.4s; }
+        .playing .eq-bar:nth-child(4) { animation: eqBounce 0.6s ease-in-out infinite 0.15s; }
+
+        .polaroid-frame {
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.4s ease;
+        }
+        .polaroid-frame:hover {
+            transform: rotate(0deg) scale(1.03);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-pink-200 selection:text-pink-900 relative">
+
+    <!-- Ambient Decorative Background Orbs -->
+    <div class="floating-orb w-72 h-72 bg-pink-300/40 top-10 -left-16"></div>
+    <div class="floating-orb w-96 h-96 bg-amber-200/50 bottom-10 -right-20" style="animation-delay: -4s;"></div>
+    <div class="floating-orb w-64 h-64 bg-rose-200/40 top-1/2 left-1/3" style="animation-delay: -8s;"></div>
+
+    <!-- Floating Top Navigation / Audio Control Bar -->
+    <header class="sticky top-0 z-40 w-full px-4 py-3 sm:px-8">
+        <div class="max-w-4xl mx-auto flex items-center justify-between bg-white/75 backdrop-blur-md border border-white/80 shadow-sm rounded-full px-4 py-2.5 sm:px-6">
+            <div class="flex items-center gap-2">
+                <span class="text-xl" aria-hidden="true">✨</span>
+                <span class="font-semibold text-sm sm:text-base tracking-tight text-pink-900">For Yura</span>
+            </div>
+
+            <button id="musicToggleBtn" type="button"
+                aria-label="Toggle Happy Birthday Melody"
+                class="group flex items-center gap-2.5 px-4 py-2 rounded-full bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-pink-500/20 transition-all active:scale-95 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2">
+                <div id="eqContainer" class="flex items-end gap-0.5 h-4 w-4 justify-center">
+                    <span class="eq-bar bg-white h-1.5"></span>
+                    <span class="eq-bar bg-white h-3"></span>
+                    <span class="eq-bar bg-white h-2"></span>
+                    <span class="eq-bar bg-white h-2.5"></span>
+                </div>
+                <span id="musicBtnLabel">Play Birthday Chime</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-6 pb-20 flex flex-col items-center">
+
+        <!-- HERO SECTION -->
+        <section class="text-center max-w-2xl mx-auto mt-4 sm:mt-8 mb-8">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/80 border border-pink-200/80 shadow-sm text-pink-700 text-xs sm:text-sm font-semibold tracking-wide uppercase mb-5">
+                <span>🎂</span>
+                <span>A Special Celebration</span>
+            </div>
+
+            <h1 class="text-4xl sm:text-6xl md:text-7xl font-bold text-slate-900 leading-tight tracking-tight mb-4">
+                Happy Birthday, <br class="sm:hidden" />
+                <span class="bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 bg-clip-text text-transparent italic pr-1">Yura!</span>
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-xl mx-auto">
+                Today is all about celebrating the wonderful, radiant person you are. Tap the gift box below to unwrap your birthday surprise!
+            </p>
+        </section>
+
+        <!-- INTERACTIVE GIFT BOX REVEAL SECTION -->
+        <section id="giftSection" class="flex flex-col items-center justify-center my-4 sm:my-6 transition-all duration-500">
+            <button id="giftBoxBtn" type="button"
+                aria-label="Open Birthday Gift Box"
+                class="gift-wobble group relative flex flex-col items-center justify-center p-6 sm:p-8 rounded-3xl bg-white/85 backdrop-blur-md border-2 border-pink-200/90 shadow-xl shadow-pink-500/10 hover:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-300 cursor-pointer">
+                
+                <div class="w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center">
+                    <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="35" y="85" width="130" height="95" rx="14" fill="#F43F5E"/>
+                        <rect x="35" y="85" width="130" height="95" rx="14" fill="url(#boxGrad)"/>
+                        <rect x="88" y="85" width="24" height="95" fill="#FBBF24"/>
+                        <rect x="25" y="62" width="150" height="28" rx="10" fill="#E11D48"/>
+                        <rect x="88" y="62" width="24" height="28" fill="#F59E0B"/>
+                        <path d="M98 62C75 30 45 42 55 62C62 72 88 65 98 62Z" fill="#FBBF24"/>
+                        <path d="M102 62C125 30 155 42 145 62C138 72 112 65 102 62Z" fill="#FBBF24"/>
+                        <circle cx="100" cy="60" r="10" fill="#F59E0B"/>
+                        <circle cx="30" cy="40" r="4" fill="#FBBF24"/>
+                        <circle cx="172" cy="45" r="5" fill="#EC4899"/>
+                        <circle cx="165" cy="150" r="3.5" fill="#FBBF24"/>
+                        <defs>
+                            <linearGradient id="boxGrad" x1="35" y1="85" x2="165" y2="180" gradientUnits="userSpaceOnUse">
+                                <stop stop-color="#FB7185" stop-opacity="0.3"/>
+                                <stop offset="1" stop-color="#9F1239" stop-opacity="0.35"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+
+                <span id="giftPromptText" class="mt-3 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-pink-600 group-hover:bg-pink-700 text-white font-semibold text-sm sm:text-base shadow-md transition-colors">
+                    <span>Tap to Unwrap Surprise</span>
+                    <span aria-hidden="true">🎁</span>
+                </span>
+            </button>
+
+            <button id="moreConfettiBtn" type="button"
+                class="hidden mt-4 items-center gap-2 px-5 py-2.5 rounded-full bg-white/90 hover:bg-white text-pink-700 border border-pink-200 font-semibold text-sm shadow-sm hover:shadow transition-all active:scale-95">
+                <span>🎊</span>
+                <span>Celebrate Again!</span>
+            </button>
+        </section>
+
+        <!-- REVEALED BIRTHDAY CARD & PHOTO SECTION -->
+        <section id="surpriseContent" class="reveal-hidden w-full mt-6">
+            <div class="bg-white/90 backdrop-blur-xl border border-white rounded-3xl shadow-2xl shadow-pink-900/10 p-6 sm:p-10 md:p-12">
+                
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-10 items-center">
+                    
+                    <!-- LEFT COLUMN: Photo Frame -->
+                    <div class="md:col-span-5 flex flex-col items-center">
+                        <div class="polaroid-frame bg-white p-3.5 pb-6 rounded-2xl shadow-xl border border-slate-100 -rotate-2 max-w-[280px] w-full">
+                            <div class="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-gradient-to-br from-pink-100 via-rose-50 to-amber-100 flex items-center justify-center">
+                                <img id="yuraPhoto"
+                                     src="IMG-20261123-WA0146.jpg"
+                                     alt="Birthday portrait of Yura"
+                                     class="w-full h-full object-cover object-center"
+                                     onerror="handleImageFallback(this)" />
+                            </div>
+                            <div class="mt-4 text-center">
+                                <p class="font-serif-display italic text-lg text-slate-800">The Birthday Star ✨</p>
+                                <p class="text-xs text-slate-400 mt-0.5">Wishing you endless smiles</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: Personalized Message Card from Al -->
+                    <div class="md:col-span-7 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 text-amber-500 mb-3">
+                                <span class="text-lg">★</span>
+                                <span class="text-lg">★</span>
+                                <span class="text-lg">★</span>
+                            </div>
+
+                            <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 mb-4">
+                                Dear Yura,
+                            </h2>
+
+                            <div class="space-y-4 text-slate-600 text-sm sm:text-base leading-relaxed">
+                                <p>
+                                    Happy Birthday! On this special day, I hope you take a moment to realize just how much joy, warmth, and positivity you bring into the lives of everyone around you.
+                                </p>
+                                <p>
+                                    May this new chapter of your life be filled with exciting adventures, peaceful moments, good health, and every dream your heart is chasing. You deserve all the happiness in the world today and always.
+                                </p>
+                                <p>
+                                    Keep shining as brightly as you always do. Have the most wonderful celebration!
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Signature Block -->
+                        <div class="mt-8 pt-6 border-t border-pink-100 flex items-center justify-between flex-wrap gap-4">
+                            <div>
+                                <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Warmest wishes,</p>
+                                <p class="font-serif-display italic text-2xl sm:text-3xl font-bold text-pink-600 mt-0.5">
+                                    Al
+                                </p>
+                            </div>
+
+                            <button id="sendLoveBtn" type="button"
+                                class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-pink-50 hover:bg-pink-100 text-pink-700 font-semibold text-sm transition-all active:scale-95 border border-pink-200/70">
+                                <span id="heartIcon" class="text-base transition-transform">💖</span>
+                                <span>Send Birthday Cheer</span>
+                                <span id="cheerCount" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-pink-600 text-white font-bold">1</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="relative z-10 text-center pb-8 px-4 text-xs sm:text-sm text-slate-500">
+        <p>Crafted with celebration & warm wishes for <span class="font-semibold text-pink-700">Yura</span> • From <span class="font-semibold text-slate-700">Al</span></p>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        function handleImageFallback(imgElement) {
+            imgElement.onerror = null;
+            imgElement.src = "https://placehold.co/400x500/fce7f3/be185d?text=Happy+Birthday%0AYura!+%F0%9F%8E%82";
+        }
+
+        class BirthdayChimePlayer {
+            constructor() {
+                this.audioCtx = null;
+                this.isPlaying = false;
+                this.loopTimeout = null;
+
+                const notes = {
+                    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23,
+                    G4: 392.00, A4: 440.00, Bb4: 466.16, C5: 523.25
+                };
+
+                this.melody = [
+                    [notes.C4, 0.75], [notes.C4, 0.25], [notes.D4, 1.0], [notes.C4, 1.0], [notes.F4, 1.0], [notes.E4, 2.0],
+                    [notes.C4, 0.75], [notes.C4, 0.25], [notes.D4, 1.0], [notes.C4, 1.0], [notes.G4, 1.0], [notes.F4, 2.0],
+                    [notes.C4, 0.75], [notes.C4, 0.25], [notes.C5, 1.0], [notes.A4, 1.0], [notes.F4, 1.0], [notes.E4, 1.0], [notes.D4, 2.0],
+                    [notes.Bb4, 0.75], [notes.Bb4, 0.25], [notes.A4, 1.0], [notes.F4, 1.0], [notes.G4, 1.0], [notes.F4, 2.5]
+                ];
+
+                this.tempoMs = 460;
+            }
+
+            initContext() {
+                if (!this.audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.audioCtx = new AudioContext();
+                }
+                if (this.audioCtx.state === 'suspended') {
+                    this.audioCtx.resume();
+                }
+            }
+
+            playChimeNote(freq, startTime, durationSec) {
+                if (!this.audioCtx) return;
+
+                const osc = this.audioCtx.createOscillator();
+                const overtone = this.audioCtx.createOscillator();
+                const gainNode = this.audioCtx.createGain();
+                const overtoneGain = this.audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                overtone.type = 'triangle';
+                overtone.frequency.setValueAtTime(freq * 2, startTime);
+
+                gainNode.gain.setValueAtTime(0.001, startTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.22, startTime + 0.02);
+                gainNode.gain.exponentialRampToValueAtTime(0.0008, startTime + durationSec + 0.6);
+
+                overtoneGain.gain.setValueAtTime(0.001, startTime);
+                overtoneGain.gain.exponentialRampToValueAtTime(0.04, startTime + 0.015);
+                overtoneGain.gain.exponentialRampToValueAtTime(0.0005, startTime + durationSec * 0.6);
+
+                osc.connect(gainNode);
+                overtone.connect(overtoneGain);
+                overtoneGain.connect(gainNode);
+                gainNode.connect(this.audioCtx.destination);
+
+                osc.start(startTime);
+                overtone.start(startTime);
+                osc.stop(startTime + durationSec + 0.65);
+                overtone.stop(startTime + durationSec + 0.65);
+            }
+
+            scheduleSequence() {
+                if (!this.isPlaying) return;
+                let currentTime = this.audioCtx.currentTime + 0.05;
+                let totalDurationMs = 0;
+
+                this.melody.forEach(([freq, beats]) => {
+                    const durationSec = (beats * this.tempoMs) / 1000;
+                    this.playChimeNote(freq, currentTime, durationSec);
+                    currentTime += durationSec;
+                    totalDurationMs += beats * this.tempoMs;
+                });
+
+                this.loopTimeout = setTimeout(() => {
+                    if (this.isPlaying) this.scheduleSequence();
+                }, totalDurationMs + 1200);
+            }
+
+            start() {
+                this.initContext();
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                this.scheduleSequence();
+                updateMusicUI(true);
+            }
+
+            stop() {
+                this.isPlaying = false;
+                if (this.loopTimeout) clearTimeout(this.loopTimeout);
+                updateMusicUI(false);
+            }
+
+            toggle() {
+                if (this.isPlaying) {
+                    this.stop();
+                } else {
+                    this.start();
+                }
+            }
+        }
+
+        const player = new BirthdayChimePlayer();
+        const musicToggleBtn = document.getElementById('musicToggleBtn');
+        const musicBtnLabel = document.getElementById('musicBtnLabel');
+        const eqContainer = document.getElementById('eqContainer');
+        const giftBoxBtn = document.getElementById('giftBoxBtn');
+        const giftPromptText = document.getElementById('giftPromptText');
+        const moreConfettiBtn = document.getElementById('moreConfettiBtn');
+        const surpriseContent = document.getElementById('surpriseContent');
+        const sendLoveBtn = document.getElementById('sendLoveBtn');
+        const cheerCount = document.getElementById('cheerCount');
+
+        function updateMusicUI(isPlaying) {
+            if (isPlaying) {
+                eqContainer.classList.add('playing');
+                musicBtnLabel.textContent = 'Pause Chime';
+            } else {
+                eqContainer.classList.remove('playing');
+                musicBtnLabel.textContent = 'Play Birthday Chime';
+            }
+        }
+
+        function fireConfetti() {
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 80,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#ec4899', '#f43f5e', '#fbbf24', '#a855f7']
+                });
+            }
+        }
+
+        let isUnwrapped = false;
+        giftBoxBtn.addEventListener('click', () => {
+            fireConfetti();
+            player.start();
+
+            if (!isUnwrapped) {
+                isUnwrapped = true;
+                giftBoxBtn.classList.remove('gift-wobble');
+                giftPromptText.innerHTML = '<span>Surprise Unwrapped!</span><span>✨</span>';
+                surpriseContent.classList.remove('reveal-hidden');
+                surpriseContent.classList.add('reveal-visible');
+                moreConfettiBtn.classList.remove('hidden');
+                moreConfettiBtn.classList.add('inline-flex');
+
+                setTimeout(() => {
+                    surpriseContent.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 250);
+            }
+        });
+
+        moreConfettiBtn.addEventListener('click', fireConfetti);
+        musicToggleBtn.addEventListener('click', () => player.toggle());
+
+        let count = 1;
+        sendLoveBtn.addEventListener('click', () => {
+            count++;
+            cheerCount.textContent = count;
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 25,
+                    spread: 50,
+                    origin: { y: 0.8 },
+                    colors: ['#ec4899', '#fbbf24']
+                });
+            }
+        });
+    </script>
+</body>
+</html>
